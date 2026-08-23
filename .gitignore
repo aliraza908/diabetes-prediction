@@ -16,3 +16,6 @@ env/
 # Flask
 instance/
 *.log
+
+# Local Claude Code notes (not published)
+CLAUDE.md

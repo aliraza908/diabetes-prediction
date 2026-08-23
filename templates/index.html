@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diabetes Risk Screening</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <h1>Diabetes Risk Screening</h1>
+      <p class="sub">
+        Enter a patient's diagnostic measurements to estimate the probability of
+        diabetes. This is a demonstration model, not a diagnostic device.
+      </p>
+    </header>
+
+    {% if error %}
+      <div class="banner banner-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    {% if result %}
+      <section class="banner {{ 'banner-risk' if result.positive else 'banner-clear' }}"
+               role="status">
+        <div class="verdict">{{ result.label }}</div>
+        <div class="meter" aria-hidden="true">
+          <span style="width: {{ (result.probability * 100) | round(1) }}%"></span>
+        </div>
+        <p class="detail">
+          Estimated probability <strong>{{ (result.probability * 100) | round(1) }}%</strong>
+          &middot; flagged at or above {{ (result.threshold * 100) | round(1) }}%
+          &middot; {{ result.model }}
+        </p>
+      </section>
+    {% endif %}
+
+    <form method="post" novalidate>
+      <div class="grid">
+        {% for f in fields %}
+          <label>
+            <span class="field-label">{{ f.label }}</span>
+            <span class="field-unit">{{ f.unit }}</span>
+            <input type="number" name="{{ f.name }}" step="any" required
+                   min="{{ f.min }}" max="{{ f.max }}"
+                   value="{{ values.get(f.name, '') }}">
+          </label>
+        {% endfor %}
+      </div>
+      <button type="submit">Estimate risk</button>
+    </form>
+
+    <footer>
+      <p>
+        Model and metrics are reproducible with <code>python -m src.train</code>.
+        A JSON API is available at <code>POST /api/predict</code>.
+      </p>
+    </footer>
+  </main>
+</body>
+</html>

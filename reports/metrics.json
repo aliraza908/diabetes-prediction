@@ -1,0 +1,66 @@
+{
+  "generated_at": "2026-08-23T07:07:15+00:00",
+  "selected_model": "Logistic Regression",
+  "selection_metric": "cross-validated ROC-AUC",
+  "recall_target": 0.75,
+  "n_train": 614,
+  "n_test": 154,
+  "cv_leaderboard": {
+    "Logistic Regression": {
+      "cv_roc_auc_mean": 0.8444,
+      "cv_roc_auc_std": 0.0161
+    },
+    "K-Nearest Neighbours": {
+      "cv_roc_auc_mean": 0.8318,
+      "cv_roc_auc_std": 0.0298
+    },
+    "Decision Tree": {
+      "cv_roc_auc_mean": 0.7861,
+      "cv_roc_auc_std": 0.0267
+    },
+    "Random Forest": {
+      "cv_roc_auc_mean": 0.8328,
+      "cv_roc_auc_std": 0.0227
+    },
+    "Gradient Boosting": {
+      "cv_roc_auc_mean": 0.8205,
+      "cv_roc_auc_std": 0.0154
+    }
+  },
+  "test_metrics_tuned_threshold": {
+    "threshold": 0.45,
+    "accuracy": 0.7338,
+    "precision": 0.5915,
+    "recall": 0.7778,
+    "f1": 0.672,
+    "roc_auc": 0.8126,
+    "confusion_matrix": [
+      [
+        71,
+        29
+      ],
+      [
+        12,
+        42
+      ]
+    ]
+  },
+  "test_metrics_default_threshold": {
+    "threshold": 0.5,
+    "accuracy": 0.7338,
+    "precision": 0.6032,
+    "recall": 0.7037,
+    "f1": 0.6496,
+    "roc_auc": 0.8126,
+    "confusion_matrix": [
+      [
+        75,
+        25
+      ],
+      [
+        16,
+        38
+      ]
+    ]
+  }
+}

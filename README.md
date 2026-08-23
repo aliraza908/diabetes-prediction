@@ -3,21 +3,26 @@
 A binary classifier that estimates the probability a patient has diabetes from eight
 routine clinical measurements, wrapped in a Flask app with a JSON API.
 
-**This is a methodology project on a deliberately saturated benchmark.** The Pima Indians
-Diabetes dataset (768 patients) has been modelled thousands of times and sits at a
-well-established ceiling of roughly 0.84 ROC-AUC — there is no accuracy left to win on it.
-What there *is* to get right is the evaluation, and most published attempts on this
-dataset get at least one of these wrong:
+Built on the Pima Indians Diabetes dataset (768 patients). **This is a methodology
+project**: the effort went into evaluation rather than architecture, because on this data
+the model choice turns out not to matter much.
 
-- **Missing values encoded as zeros**, in up to 49% of a column — usually ignored, or
-  imputed before the train/test split, which leaks.
-- **Accuracy as the headline metric**, on classes that are imbalanced 65/35.
-- **A decision threshold left at 0.5**, which is a library default, not a clinical choice.
-- **A single small test split** quoted as if it were precise, when accuracy on 154 rows
-  swings 13 points depending on which rows land in it.
+That last claim is measured, not assumed. Five model families — linear, instance-based,
+tree, and boosted — were compared under identical cross-validation, and the four
+strongest land within **0.024 ROC-AUC of each other** (0.821 to 0.844). When
+swapping a logistic regression for a 400-tree random forest moves the metric by less than
+its own fold-to-fold standard deviation, the binding constraint is the data, not the
+model. So the work went into the things that *do* change the answer:
 
-The model itself is a logistic regression, and it beats the tree ensembles. That is the
-honest result on 768 rows.
+- **Missing values encoded as zeros** — up to 49% of one column. Converting them to NaN
+  and imputing inside the pipeline, so the imputation statistic never sees the test fold.
+- **ROC-AUC rather than accuracy** for model selection, on classes imbalanced 65/35.
+- **A decision threshold chosen for the use case** instead of left at the library
+  default of 0.5, and tuned on out-of-fold predictions rather than the test set.
+- **Repeated cross-validation rather than a single split**, because accuracy on 154 rows
+  swings 13.8 points depending on which rows land in it.
+
+The logistic regression wins. That is the honest result on 768 rows.
 
 ---
 
@@ -35,9 +40,9 @@ its own, and the spread below is the evidence for that claim:
 | Precision | 0.637 | 0.045 | 0.552 – 0.755 |
 | F1 | 0.674 | 0.042 | 0.552 – 0.772 |
 
-**Accuracy moves 13.8 points between the luckiest and unluckiest split.** Any single
-accuracy figure on this dataset — including one from a notebook reporting 80% — is mostly
-reporting which rows it happened to test on. That is why ROC-AUC leads here, and why the
+**Accuracy moves 13.8 points between the luckiest and unluckiest of these 50 splits.**
+A single accuracy figure from one split of this dataset is therefore substantially a
+report of which rows it happened to test on. That is why ROC-AUC leads here, and why the
 spread is published alongside the mean.
 
 ### Model selection
@@ -198,9 +203,11 @@ Returns `400` with a readable message for missing, non-numeric or out-of-range f
 
 - **768 patients from one population.** The Pima cohort is female, aged 21+, of Pima
   Indian heritage. Performance on a general population is unverified and likely worse.
-- **The dataset is at its ceiling.** ~0.84 ROC-AUC is about as far as this data goes.
-  Further gains would need more patients or better features, not a better model — which
-  is precisely why the effort here went into evaluation rather than architecture.
+- **Model choice appears to be the wrong lever here.** Four of the five families tried
+  land within 0.024 ROC-AUC of each other, which suggests further gains would need more
+  patients or better features rather than a better classifier. That is an inference from
+  this comparison only — it is not a claim about the best result achievable on this
+  dataset, which I have not attempted to establish.
 - **Precision is 0.59 at the chosen threshold.** Roughly 4 in 10 flagged patients are
   false positives — acceptable for triage that feeds into a confirmatory test, not for
   standalone diagnosis.

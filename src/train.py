@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 
 import joblib
 import numpy as np
+import pandas as pd
 from sklearn.ensemble import GradientBoostingClassifier, RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -27,7 +28,13 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import StratifiedKFold, cross_val_predict, cross_val_score
+from sklearn.model_selection import (
+    RepeatedStratifiedKFold,
+    StratifiedKFold,
+    cross_val_predict,
+    cross_val_score,
+    cross_validate,
+)
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -35,6 +42,7 @@ from sklearn.tree import DecisionTreeClassifier
 
 from .config import (
     CV_FOLDS,
+    CV_REPEATS,
     FEATURES,
     METRICS_PATH,
     MODEL_DIR,
@@ -116,6 +124,31 @@ def best_threshold(pipeline, X_train, y_train, cv, recall_target=RECALL_TARGET) 
     return float(max(passing))
 
 
+def repeated_cv(pipeline, X, y) -> dict:
+    """Score the pipeline over many resamplings of the whole dataset.
+
+    A single held-out split of 154 rows is small enough that accuracy moves by more
+    than 10 points depending on which rows it happens to contain. Averaging over
+    ``CV_FOLDS * CV_REPEATS`` fits gives a far more stable estimate, and reporting
+    the spread alongside it says plainly how much of any difference is noise.
+    """
+    cv = RepeatedStratifiedKFold(
+        n_splits=CV_FOLDS, n_repeats=CV_REPEATS, random_state=RANDOM_STATE
+    )
+    scoring = ["roc_auc", "accuracy", "recall", "precision", "f1"]
+    scores = cross_validate(pipeline, X, y, cv=cv, scoring=scoring, n_jobs=-1)
+
+    return {
+        metric: {
+            "mean": round(float(scores[f"test_{metric}"].mean()), 4),
+            "std": round(float(scores[f"test_{metric}"].std()), 4),
+            "min": round(float(scores[f"test_{metric}"].min()), 4),
+            "max": round(float(scores[f"test_{metric}"].max()), 4),
+        }
+        for metric in scoring
+    }
+
+
 def evaluate(y_true, y_proba, threshold: float) -> dict:
     """Test-set metrics at a given operating point."""
     y_pred = (y_proba >= threshold).astype(int)
@@ -155,6 +188,17 @@ def main() -> None:
     best_pipeline = candidate_models()[best_name]
     print(f"\nSelected: {best_name}")
 
+    # Headline numbers: the selected model resampled over the whole dataset.
+    X_all = pd.concat([X_train, X_test])
+    y_all = pd.concat([y_train, y_test])
+    stability = repeated_cv(candidate_models()[best_name], X_all, y_all)
+
+    print(f"\nRepeated CV ({CV_FOLDS} folds x {CV_REPEATS} repeats = "
+          f"{CV_FOLDS * CV_REPEATS} fits, whole dataset):")
+    for metric, values in stability.items():
+        print(f"  {metric:<10} {values['mean']:.3f} +/- {values['std']:.3f}"
+              f"   range {values['min']:.3f}-{values['max']:.3f}")
+
     threshold = best_threshold(best_pipeline, X_train, y_train, cv)
     best_pipeline.fit(X_train, y_train)
 
@@ -191,6 +235,16 @@ def main() -> None:
                 "n_train": int(X_train.shape[0]),
                 "n_test": int(X_test.shape[0]),
                 "cv_leaderboard": leaderboard,
+                "repeated_cv": {
+                    "description": (
+                        f"{CV_FOLDS}-fold x {CV_REPEATS} repeats "
+                        f"({CV_FOLDS * CV_REPEATS} fits) over the whole dataset. "
+                        "These are the headline numbers: a single 154-row test "
+                        "split is too noisy to quote on its own."
+                    ),
+                    "n_fits": CV_FOLDS * CV_REPEATS,
+                    "scores": stability,
+                },
                 "test_metrics_tuned_threshold": test_metrics,
                 "test_metrics_default_threshold": baseline_metrics,
             },

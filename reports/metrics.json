@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-08-23T07:07:15+00:00",
+  "generated_at": "2026-08-23T08:20:49+00:00",
   "selected_model": "Logistic Regression",
   "selection_metric": "cross-validated ROC-AUC",
   "recall_target": 0.75,
@@ -25,6 +25,42 @@
     "Gradient Boosting": {
       "cv_roc_auc_mean": 0.8205,
       "cv_roc_auc_std": 0.0154
+    }
+  },
+  "repeated_cv": {
+    "description": "5-fold x 10 repeats (50 fits) over the whole dataset. These are the headline numbers: a single 154-row test split is too noisy to quote on its own.",
+    "n_fits": 50,
+    "scores": {
+      "roc_auc": {
+        "mean": 0.8366,
+        "std": 0.0316,
+        "min": 0.7572,
+        "max": 0.9157
+      },
+      "accuracy": {
+        "mean": 0.7577,
+        "std": 0.0307,
+        "min": 0.6928,
+        "max": 0.8312
+      },
+      "recall": {
+        "mean": 0.7201,
+        "std": 0.065,
+        "min": 0.5472,
+        "max": 0.8519
+      },
+      "precision": {
+        "mean": 0.6369,
+        "std": 0.0455,
+        "min": 0.5522,
+        "max": 0.7547
+      },
+      "f1": {
+        "mean": 0.6742,
+        "std": 0.0423,
+        "min": 0.5524,
+        "max": 0.7719
+      }
     }
   },
   "test_metrics_tuned_threshold": {

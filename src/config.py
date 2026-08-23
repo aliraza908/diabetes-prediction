@@ -52,6 +52,12 @@ RANDOM_STATE = 42
 TEST_SIZE = 0.2
 CV_FOLDS = 5
 
+# A single 154-row test split is noisy: accuracy on this dataset swings by more than
+# 10 points depending on which rows land in it. The headline numbers therefore come
+# from repeated cross-validation over the whole dataset (5 folds x 10 repeats = 50
+# fits), with the single held-out split kept only as a secondary check.
+CV_REPEATS = 10
+
 # Minimum sensitivity the deployed model must reach. This is a screening tool:
 # a missed diabetic patient costs far more than a false alarm that gets ruled out
 # by a follow-up test, so recall is constrained and precision is what we optimise

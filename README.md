@@ -3,19 +3,47 @@
 A binary classifier that estimates the probability a patient has diabetes from eight
 routine clinical measurements, wrapped in a Flask app with a JSON API.
 
-Built on the Pima Indians Diabetes dataset (768 patients). The interesting part of this
-project is not the model — a logistic regression wins — but the two decisions that
-actually move the needle: **handling missing values that were encoded as zeros**, and
-**choosing a decision threshold that fits the screening use case** instead of accepting
-the default 0.5.
+**This is a methodology project on a deliberately saturated benchmark.** The Pima Indians
+Diabetes dataset (768 patients) has been modelled thousands of times and sits at a
+well-established ceiling of roughly 0.84 ROC-AUC — there is no accuracy left to win on it.
+What there *is* to get right is the evaluation, and most published attempts on this
+dataset get at least one of these wrong:
+
+- **Missing values encoded as zeros**, in up to 49% of a column — usually ignored, or
+  imputed before the train/test split, which leaks.
+- **Accuracy as the headline metric**, on classes that are imbalanced 65/35.
+- **A decision threshold left at 0.5**, which is a library default, not a clinical choice.
+- **A single small test split** quoted as if it were precise, when accuracy on 154 rows
+  swings 13 points depending on which rows land in it.
+
+The model itself is a logistic regression, and it beats the tree ensembles. That is the
+honest result on 768 rows.
 
 ---
 
 ## Results
 
-Model selection is by 5-fold cross-validated ROC-AUC on the training split. Accuracy is
-deliberately not the selection metric: the classes are imbalanced 65/35, so predicting
-"not diabetic" for everyone already scores 65%.
+Headline numbers come from **repeated cross-validation over the whole dataset** — 5 folds
+× 10 repeats, 50 fits. A single held-out split of 154 patients is too noisy to quote on
+its own, and the spread below is the evidence for that claim:
+
+| Metric | Mean | SD | Range across 50 fits |
+|---|---|---|---|
+| **ROC-AUC** | **0.837** | 0.032 | 0.757 – 0.916 |
+| Accuracy | 0.758 | 0.031 | 0.693 – 0.831 |
+| Recall | 0.720 | 0.065 | 0.547 – 0.852 |
+| Precision | 0.637 | 0.045 | 0.552 – 0.755 |
+| F1 | 0.674 | 0.042 | 0.552 – 0.772 |
+
+**Accuracy moves 13.8 points between the luckiest and unluckiest split.** Any single
+accuracy figure on this dataset — including one from a notebook reporting 80% — is mostly
+reporting which rows it happened to test on. That is why ROC-AUC leads here, and why the
+spread is published alongside the mean.
+
+### Model selection
+
+By 5-fold cross-validated ROC-AUC on the training split. Accuracy is deliberately not the
+selection metric: predicting "not diabetic" for everyone already scores 65%.
 
 | Model | CV ROC-AUC |
 |---|---|
@@ -25,12 +53,18 @@ deliberately not the selection metric: the classes are imbalanced 65/35, so pred
 | Gradient Boosting | 0.821 ± 0.015 |
 | Decision Tree | 0.786 ± 0.027 |
 
-Held-out test set (154 patients, never used for model or threshold selection):
+The tree ensembles losing to a linear model is not a bug. With 768 rows and eight
+weakly-correlated features there is not enough data for them to earn their extra
+capacity, and cross-validation says so.
+
+### Held-out split (secondary check)
+
+154 patients, never used for model or threshold selection:
 
 | Metric | Value |
 |---|---|
-| ROC-AUC | **0.813** |
-| Recall (sensitivity) | **0.778** |
+| ROC-AUC | 0.813 |
+| Recall (sensitivity) | 0.778 |
 | Precision | 0.592 |
 | F1 | 0.672 |
 | Accuracy | 0.734 |
@@ -42,9 +76,10 @@ Actual  Neg      71    29
         Pos      12    42     <- 12 missed cases out of 54
 ```
 
-The tree ensembles losing to a linear model is not a bug. With 768 rows and eight
-weakly-correlated features, there is not enough data for them to earn their extra
-capacity, and cross-validation says so.
+This split landed slightly below the 0.758 resampled mean — well within one standard
+deviation, and exactly the kind of variation the table above predicts. It is kept as a
+sanity check that the pipeline generalises to data it has never touched, not as the
+headline.
 
 Numbers regenerate into `reports/metrics.json` on every training run.
 
@@ -163,6 +198,9 @@ Returns `400` with a readable message for missing, non-numeric or out-of-range f
 
 - **768 patients from one population.** The Pima cohort is female, aged 21+, of Pima
   Indian heritage. Performance on a general population is unverified and likely worse.
+- **The dataset is at its ceiling.** ~0.84 ROC-AUC is about as far as this data goes.
+  Further gains would need more patients or better features, not a better model — which
+  is precisely why the effort here went into evaluation rather than architecture.
 - **Precision is 0.59 at the chosen threshold.** Roughly 4 in 10 flagged patients are
   false positives — acceptable for triage that feeds into a confirmatory test, not for
   standalone diagnosis.
